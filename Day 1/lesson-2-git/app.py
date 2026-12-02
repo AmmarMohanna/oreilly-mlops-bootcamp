@@ -8,6 +8,8 @@ from sklearn.metrics import accuracy_score, classification_report
 from sklearn.datasets import load_iris
 import joblib
 
+print("Hello World")
+
 # Load Iris dataset
 data = load_iris()
 df = pd.DataFrame(data.data, columns=data.feature_names) # this is the features of the dataset
