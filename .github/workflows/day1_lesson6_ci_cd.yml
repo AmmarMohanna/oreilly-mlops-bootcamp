@@ -27,7 +27,7 @@ jobs:
     - name: Set up Python
       uses: actions/setup-python@v4
       with:
-        python-version: '3.9'
+        python-version: '4.12'
 
     - name: Change to lesson directory
       run: cd "Day 1/lesson-6-ci-cd"
