@@ -8,7 +8,6 @@ from sklearn.metrics import accuracy_score, classification_report
 from sklearn.datasets import load_iris
 import joblib
 
-print("Hello World")
 
 # Load Iris dataset
 data = load_iris()
