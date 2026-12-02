@@ -11,8 +11,8 @@ from data_pipeline.preprocessing import load_and_preprocess_data
 def train():
     X_train, X_test, y_train, y_test, preprocessor = load_and_preprocess_data()
 
-    # Set MLflow tracking URI to local directory for CI environment
-    mlflow.set_tracking_uri("file:./mlruns")
+    # Store MLflow tracking data in a local SQLite database.
+    mlflow.set_tracking_uri("sqlite:///mlflow.db")
     mlflow.set_experiment("Income_Classification")
     with mlflow.start_run():
 
