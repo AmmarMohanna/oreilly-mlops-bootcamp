@@ -1,0 +1,21 @@
+spec:
+  template:
+    spec:
+      containers:
+        - name: metrics-server
+          args:
+            - --cert-dir=/tmp
+            - --secure-port=10250
+            - --kubelet-preferred-address-types=Hostname
+            - --kubelet-use-node-status-port
+            - --metric-resolution=15s
+            - --kubelet-certificate-authority=/etc/kubelet-tls/kubelet.crt
+          volumeMounts:
+            - name: kubelet-serving-cert
+              mountPath: /etc/kubelet-tls/kubelet.crt
+              readOnly: true
+      volumes:
+        - name: kubelet-serving-cert
+          hostPath:
+            path: /var/lib/kubelet/pki/kubelet.crt
+            type: File

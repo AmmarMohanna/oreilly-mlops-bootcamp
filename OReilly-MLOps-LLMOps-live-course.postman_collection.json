@@ -76,7 +76,13 @@
 					"type": "noauth"
 				},
 				"method": "POST",
-				"header": [],
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
 				"body": {
 					"mode": "raw",
 					"raw": "{\n  \"age\": 39,\n  \"workclass\": \"State-gov\",\n  \"fnlwgt\": 77516,\n  \"education\": \"Bachelors\",\n  \"education-num\": 13,\n  \"marital-status\": \"Never-married\",\n  \"occupation\": \"Adm-clerical\",\n  \"relationship\": \"Not-in-family\",\n  \"race\": \"White\",\n  \"sex\": \"Male\",\n  \"capital-gain\": 0,\n  \"capital-loss\": 0,\n  \"hours-per-week\": 40,\n  \"native-country\": \"United-States\"\n}\n",
@@ -114,7 +120,7 @@
 						{
 							"key": "image",
 							"type": "file",
-							"src": "/Users/ammarmohanna/Desktop/oreilly-mlops-bootcamp/Day 1/lesson-4-docker/images/kid_img.jpg"
+							"src": "Day 1/lesson-4-docker/images/kid_img.jpg"
 						}
 					]
 				},
@@ -139,10 +145,21 @@
 					"type": "noauth"
 				},
 				"method": "POST",
-				"header": [],
+				"header": [
+					{
+						"key": "Content-Type",
+						"value": "application/json",
+						"type": "text"
+					}
+				],
 				"body": {
 					"mode": "raw",
-					"raw": "{\n     \"features\": {\n       \"age\": 50,\n       \"gender\": \"Male\",\n       \"smoking_history\": \"never\",\n       \"hypertension\": 0,\n       \"heart_disease\": 0,\n       \"bmi\": 25.0,\n       \"HbA1c_level\": 6.0,\n       \"blood_glucose_level\": 140\n     },\n     \"true_label\": 1\n   }"
+					"raw": "{\n     \"features\": {\n       \"age\": 50,\n       \"gender\": \"Male\",\n       \"smoking_history\": \"never\",\n       \"hypertension\": 0,\n       \"heart_disease\": 0,\n       \"bmi\": 25.0,\n       \"HbA1c_level\": 6.0,\n       \"blood_glucose_level\": 140\n     },\n     \"true_label\": 1\n   }",
+					"options": {
+						"raw": {
+							"language": "json"
+						}
+					}
 				},
 				"url": {
 					"raw": "http://localhost:8000/predict",

@@ -11,41 +11,33 @@ import os
 dataset = 'diabetes_prediction_dataset.csv'
 df = pd.read_csv(dataset)
 
-# Clean the dataset
-df = df.dropna() 
+# Keep duplicate examples out of the holdout set.
+df = df.dropna().drop_duplicates()
+train_df, holdout = train_test_split(
+    df, test_size=0.2, random_state=42, stratify=df["diabetes"]
+)
+X_train = train_df.drop(columns="diabetes")
+y_train = train_df["diabetes"]
 
 # Encode categorical features
-train_df_object = df.select_dtypes(include='object')
 encoders = {} 
-for col in train_df_object.columns:
+for col in ["gender", "smoking_history"]:
     le = LabelEncoder()
-    df[col] = le.fit_transform(df[col])
+    X_train[col] = le.fit_transform(X_train[col])
     encoders[col] = le
-
-# Features (X) and target (y)
-X = df.drop(columns=["diabetes"])
-y = df["diabetes"]
 
 # Identify numerical and categorical columns
 numerical_features = ['age', 'bmi', 'HbA1c_level', 'blood_glucose_level']
-other_features = [col for col in X.columns if col not in numerical_features]
-
-# Split data into training and testing sets
-X_train, X_test, y_train, y_test = train_test_split(X, y, test_size=0.2, random_state=42)
+other_features = [col for col in X_train.columns if col not in numerical_features]
 
 # Scale numerical columns only
 scaler = StandardScaler()
 X_train_num_scaled = scaler.fit_transform(X_train[numerical_features])
-X_test_num_scaled = scaler.transform(X_test[numerical_features])
 
 # Recombine numerical and categorical
 X_train_scaled = pd.DataFrame(X_train_num_scaled, columns=numerical_features, index=X_train.index)
 X_train_scaled[other_features] = X_train[other_features]
 
-X_test_scaled = pd.DataFrame(X_test_num_scaled, columns=numerical_features, index=X_test.index)
-X_test_scaled[other_features] = X_test[other_features]
-
-print(X_test_scaled)
 # Initialize the SMOTE object for class balancing
 smt = SMOTE(random_state=42)
 X_train_bal, y_train_bal = smt.fit_resample(X_train_scaled, y_train)
@@ -76,4 +68,5 @@ for feature, le in encoders.items():
     with open(f"models/encoder_{feature}.pkl", "wb") as f:
         pickle.dump(le, f)
 
-print("Models and scaler trained and saved!")
+holdout.to_csv("models/holdout.csv", index=False)
+print("Saved both models, the scaler, the encoders, and the holdout data.")

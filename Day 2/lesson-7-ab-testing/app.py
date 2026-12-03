@@ -1,6 +1,7 @@
-from fastapi import FastAPI, Request
+from fastapi import FastAPI, HTTPException
+from math import isfinite
 import pickle
-import numpy as np
+import pandas as pd
 import uvicorn
 
 # Load models and scaler
@@ -30,27 +31,32 @@ app = FastAPI()
 # Store logs in memory
 logs = []
 
-# Counter to alternate models A/B
-counter = 0
+@app.get("/health")
+def health():
+    return {"status": "ok"}
+
 
 @app.post("/predict")
-async def predict(request: Request):
-    global counter
-    counter += 1
-    # Alternating between model A and B
-    assigned_model = "A" if counter % 2 == 0 else "B"
+async def predict(data: dict):
+    feature_dict = data.get("features")
+    if not isinstance(feature_dict, dict) or not feature_dict:
+        raise HTTPException(status_code=400, detail="'features' is required")
 
-    data = await request.json()
-    feature_dict = data.get("features") 
+    missing = sorted(set(model_a.feature_names_in_) - feature_dict.keys())
+    if missing:
+        raise HTTPException(status_code=400, detail=f"Missing features: {', '.join(missing)}")
 
-    # Prepare numerical data
-    numerical_data = []
-    for col in numerical_features:
-        numerical_data.append(float(feature_dict[col]))
-    numerical_data = np.array(numerical_data).reshape(1, -1)
+    try:
+        numbers = {col: float(feature_dict[col]) for col in numerical_features + other_features}
+    except (ValueError, TypeError, OverflowError):
+        raise HTTPException(status_code=400, detail="Numeric features must contain numbers")
+    if not all(isfinite(value) for value in numbers.values()):
+        raise HTTPException(status_code=400, detail="Numeric features must be finite")
 
-    # Scale numerical features
-    numerical_data_scaled = scaler.transform(numerical_data)
+    numerical_data = pd.DataFrame(
+        [numbers], columns=numerical_features,
+    )
+    numerical_data_scaled = scaler.transform(numerical_data)[0]
 
     # Prepare categorical data (apply label encoding)
     categorical_data = []
@@ -59,20 +65,27 @@ async def predict(request: Request):
         try:
             encoded_val = le.transform([feature_dict[col]])[0]
         except ValueError:
-            return {"error": f"Invalid category '{feature_dict[col]}' for feature '{col}'. Expected one of {list(le.classes_)}"}
+            raise HTTPException(
+                status_code=400,
+                detail=(
+                    f"Invalid category '{feature_dict[col]}' for feature '{col}'. "
+                    f"Expected one of {list(le.classes_)}"
+                ),
+            )
         categorical_data.append(encoded_val)
-    categorical_data = np.array(categorical_data).reshape(1, -1)
 
-    # Prepare other features (as numerical, no encoding)
-    other_data = []
-    for col in other_features:
-        other_data.append(float(feature_dict[col]))
-    other_data = np.array(other_data).reshape(1, -1)
-
-    # Combine scaled numerical and encoded categorical features
-    processed_features = np.hstack((numerical_data_scaled, categorical_data, other_data))
+    processed_values = dict(zip(numerical_features, numerical_data_scaled))
+    processed_values.update(dict(zip(categorical_features, categorical_data)))
+    processed_values.update({col: numbers[col] for col in other_features})
+    model_feature_order = list(model_a.feature_names_in_)
+    if model_feature_order != list(model_b.feature_names_in_):
+        raise RuntimeError("Model A and model B use different feature orders")
+    processed_features = pd.DataFrame(
+        [processed_values], columns=model_feature_order
+    )
 
     # Get prediction from the selected model
+    assigned_model = "A" if len(logs) % 2 else "B"
     if assigned_model == "A":
         prediction = int(model_a.predict(processed_features)[0])
     else:

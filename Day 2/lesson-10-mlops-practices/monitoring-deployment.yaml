@@ -37,6 +37,7 @@ spec:
       containers:
         - name: prometheus
           image: prom/prometheus
+          imagePullPolicy: IfNotPresent
           args:
             - "--config.file=/etc/prometheus/prometheus.yml"
           ports:
@@ -88,6 +89,7 @@ spec:
       containers:
         - name: grafana
           image: grafana/grafana
+          imagePullPolicy: IfNotPresent
           env:
             - name: GF_SECURITY_ADMIN_PASSWORD
               value: "admin"

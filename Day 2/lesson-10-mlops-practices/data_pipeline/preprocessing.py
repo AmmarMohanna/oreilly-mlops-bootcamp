@@ -5,8 +5,6 @@ from sklearn.preprocessing import StandardScaler, OneHotEncoder
 from sklearn.compose import ColumnTransformer
 from sklearn.pipeline import Pipeline
 from imblearn.over_sampling import SMOTE
-import seaborn as sns 
-import matplotlib.pyplot as plt
 
 def load_and_preprocess_data():
     columns = [
@@ -16,28 +14,17 @@ def load_and_preprocess_data():
         "native-country", "income"
     ]
 
-    # Load both datasets with proper column names and missing value handling
     df_old = pd.read_csv("data/adult.data", header=None, names=columns, na_values=" ?")
     df_new = pd.read_csv("data/adult.newdata", header=None, names=columns, na_values=" ?")
     data = pd.concat([df_old, df_new], ignore_index=True)
-    print(data.head)
-    
-    # Remove duplicates
-    data.drop_duplicates(inplace=True)
-    
-    # Impute missing values
-    missing_cols = ["workclass", "occupation", "native-country"]
-    imputer = SimpleImputer(strategy="most_frequent")
-    data[missing_cols] = imputer.fit_transform(data[missing_cols])
-    
-    
-    # Encode target variables
-    #print("Unique values in income before cleaning:", data["income"].unique())
-    data["income"] = data["income"].str.strip().str.replace(".", "", regex=False)
-    data["income"] = data["income"].astype(str).str.replace(" ", "", regex=False).str.replace(".", "", regex=False)
-    #print("Cleaned income values:", data["income"].unique())
-    data["income"] = data["income"].map({"<=50K": 0, ">50K": 1})
-    
+
+    string_columns = data.select_dtypes(include="object").columns
+    data[string_columns] = data[string_columns].apply(lambda column: column.str.strip())
+
+    # The second file ends income labels with a period. Match labels before removing duplicates.
+    data["income"] = data["income"].str.rstrip(".").map({"<=50K": 0, ">50K": 1})
+    data = data.drop_duplicates()
+
     # Features and target
     X = data.drop("income", axis=1)
     y = data["income"]
@@ -48,7 +35,10 @@ def load_and_preprocess_data():
 
     # Preprocessing pipeline
     num_transformer = Pipeline(steps=[("scaler", StandardScaler())])
-    cat_transformer = Pipeline(steps=[("onehot", OneHotEncoder(handle_unknown="ignore"))])
+    cat_transformer = Pipeline(steps=[
+        ("imputer", SimpleImputer(strategy="most_frequent")),
+        ("onehot", OneHotEncoder(handle_unknown="ignore")),
+    ])
     preprocessor = ColumnTransformer(transformers=[
         ("num", num_transformer, num_cols),
         ("cat", cat_transformer, cat_cols)
